@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit Sentiment Analyzer - Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #8B5FBF;
+            --secondary: #2A9D8F;
+            --accent: #E9C46A;
+            --dark: #121212;
+            --darker: #0A0A0A;
+            --gray: #2D2D2D;
+            --light-gray: #444;
+            --text: #E0E0E0;
+            --text-muted: #B0B0B0;
+            --success: #2A9D8F;
+            --warning: #E9C46A;
+            --danger: #E76F51;
+            --info: #4CC9F0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--gray);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+            overflow: hidden;
+            border: 1px solid var(--light-gray);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #6a4b9c 100%);
+            color: white;
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB2aWV3Qm94PSIwIDAgMTIwMCA4MDAiIHByZXNlcnZlQXNwZWN0UmF0aW89Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48cGF0aCBkPSJNMTIwMCAwSDB2ODAwaDEyMDBWMHoiIGZpbGw9IiM4QjVGQkYiLz48cGF0aCBkPSJNMTIwMCAwSDB2ODAwaDEyMDBWMHoiIGZpbGw9InVybCgjYSkiLz48L2c+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjNkE0QjlDIiBzdG9wLW9wYWNpdHk9Ii4zIi8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjOEI1RkJGIiBzdG9wLW9wYWNpdHk9Ii4zIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+');
+            opacity: 0.3;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .header-content h1 {
+            font-size: 2.5em;
+            margin-bottom: 8px;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .header-content p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .user-welcome {
+            text-align: right;
+        }
+
+        .user-welcome .username {
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-bottom: 4px;
+        }
+
+        .user-welcome .status {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .logout-btn {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .controls {
+            padding: 30px 40px;
+            background: var(--dark);
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text);
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group input, .form-group select {
+            padding: 12px 16px;
+            border: 2px solid var(--light-gray);
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: var(--gray);
+            color: var(--text);
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(139, 95, 191, 0.2);
+        }
+
+        .form-group input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary { 
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #7a4da9;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(139, 95, 191, 0.4);
+        }
+
+        .btn-secondary { 
+            background: var(--light-gray);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: #555;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn-success { 
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #248f7d;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(42, 157, 143, 0.4);
+        }
+
+        .btn-info { 
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #3ab4d8;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(76, 201, 240, 0.4);
+        }
+
+        .btn-warning { 
+            background: var(--warning);
+            color: var(--dark);
+        }
+
+        .btn-warning:hover {
+            background: #d4b052;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(233, 196, 106, 0.4);
+        }
+
+        .status-bar {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(233, 196, 106, 0.1);
+            border-bottom: 1px solid rgba(233, 196, 106, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .status-bar-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(220, 53, 69, 0.2);
+            border-radius: 20px;
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+
+        .pulse {
+            width: 12px;
+            height: 12px;
+            background: #dc3545;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        .sentiment-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            padding: 30px 40px;
+            background: var(--dark);
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .stat-card {
+            background: var(--gray);
+            padding: 25px 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            border: 1px solid var(--light-gray);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-subtext {
+            font-size: 0.8em;
+            color: var(--text-muted);
+        }
+
+        .posts-container {
+            padding: 0;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: var(--dark);
+        }
+
+        .post {
+            background: var(--gray);
+            border-bottom: 1px solid var(--light-gray);
+            padding: 25px 40px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .post:hover {
+            background: #333;
+        }
+
+        .post::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: transparent;
+            transition: background 0.3s;
+        }
+
+        .post:hover::before {
+            background: var(--primary);
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            gap: 20px;
+        }
+
+        .post-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.4;
+            flex: 1;
+        }
+
+        .sentiment-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: white;
+            min-width: 120px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .post-meta {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 0.9em;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+        }
+
+        .post-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sentiment-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--dark);
+            border-radius: 12px;
+            border: 1px solid var(--light-gray);
+        }
+
+        .sentiment-item {
+            text-align: center;
+            padding: 10px;
+        }
+
+        .sentiment-label {
+            font-size: 0.85em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .sentiment-value {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .post-link {
+            margin-top: 15px;
+        }
+
+        .post-link a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: color 0.3s;
+        }
+
+        .post-link a:hover {
+            color: var(--primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+
+        .flash-messages {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        .flash-message {
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .flash-success {
+            background: var(--success);
+        }
+
+        .flash-error {
+            background: var(--danger);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+                padding: 25px 30px;
+            }
+            
+            .user-info {
+                justify-content: center;
+            }
+            
+            .controls {
+                padding: 25px 30px;
+            }
+            
+            .post {
+                padding: 20px 25px;
+            }
+            
+            .sentiment-stats {
+                padding: 25px 30px;
+            }
+        }
+
+        /* Scrollbar Styling */
+        .posts-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .posts-container::-webkit-scrollbar-track {
+            background: var(--dark);
+        }
+
+        .posts-container::-webkit-scrollbar-thumb {
+            background: var(--light-gray);
+            border-radius: 4px;
+        }
+
+        .posts-container::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <h1><i class="fab fa-reddit"></i> Reddit Sentiment Analyzer</h1>
+                <p>Real-time sentiment analysis of Reddit posts using AI</p>
+            </div>
+            <div class="user-info">
+                <div class="user-welcome">
+                    <div class="username">Welcome, {{ username }}!</div>
+                    <div class="status">Ready to analyze Reddit sentiment</div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-grid">
+                <div class="form-group">
+                    <label for="subreddit"><i class="fas fa-hashtag"></i> Subreddit</label>
+                    <input type="text" id="subreddit" value="all" placeholder="e.g., python, javascript, all">
+                </div>
+                <div class="form-group">
+                    <label for="sort"><i class="fas fa-sort"></i> Sort By</label>
+                    <select id="sort">
+                        <option value="new">New</option>
+                        <option value="hot">Hot</option>
+                        <option value="top">Top</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="limit"><i class="fas fa-list"></i> Posts Limit</label>
+                    <input type="number" id="limit" value="15" min="5" max="25">
+                </div>
+                <div class="form-group">
+                    <label for="interval"><i class="fas fa-clock"></i> Interval (seconds)</label>
+                    <input type="number" id="interval" value="30" min="10" max="60">
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="startScraping()">
+                    <i class="fas fa-play"></i> Start Live Analysis
+                </button>
+                <button class="btn btn-secondary" onclick="stopScraping()">
+                    <i class="fas fa-stop"></i> Stop Analysis
+                </button>
+                <button class="btn btn-success" onclick="testScrape()">
+                    <i class="fas fa-vial"></i> Test Now
+                </button>
+                <button class="btn btn-info" onclick="analyzeCustomText()">
+                    <i class="fas fa-comment"></i> Analyze Text
+                </button>
+                <button class="btn btn-warning" onclick="clearAllPosts()">
+                    <i class="fas fa-trash"></i> Clear Posts
+                </button>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-bar-content">
+                <div id="statusMessage">Ready to analyze Reddit posts...</div>
+                <div id="liveIndicator" class="live-indicator" style="display: none;">
+                    <div class="pulse"></div>
+                    <span>Live Analysis Active</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="sentimentStats" class="sentiment-stats" style="display: none;">
+            <!-- Dynamic sentiment stats will be inserted here -->
+        </div>
+
+        <div class="posts-container">
+            <div id="postsList">
+                <div class="empty-state">
+                    <i class="fas fa-reddit-alien"></i>
+                    <h3>No Posts Analyzed Yet</h3>
+                    <p>Start analysis to see sentiment results!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // All JavaScript functionality remains exactly the same
+        let autoRefresh = null;
+
+        function updateStatus(message, isActive = false) {
+            $('#statusMessage').text(message);
+            $('#liveIndicator').toggle(isActive);
+        }
+
+        function startScraping() {
+            const subreddit = $('#subreddit').val() || 'all';
+            const limit = $('#limit').val();
+            const sort = $('#sort').val();
+            const interval = $('#interval').val();
+
+            $.ajax({
+                url: '/start_scraping',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    subreddit: subreddit,
+                    limit: limit,
+                    sort: sort,
+                    interval: interval
+                }),
+                success: function(response) {
+                    updateStatus(`Live analysis started for r/${subreddit}`, true);
+                    
+                    if (autoRefresh) clearInterval(autoRefresh);
+                    autoRefresh = setInterval(loadPosts, 2000);
+                },
+                error: function(xhr) {
+                    if (xhr.status === 401) {
+                        alert('Please login again');
+                        window.location.href = '/login';
+                    } else {
+                        alert('Error starting analysis');
+                    }
+                }
+            });
+        }
+
+        function stopScraping() {
+            $.ajax({
+                url: '/stop_scraping',
+                method: 'POST',
+                success: function() {
+                    updateStatus('Analysis stopped', false);
+                    if (autoRefresh) {
+                        clearInterval(autoRefresh);
+                        autoRefresh = null;
+                    }
+                },
+                error: function(xhr) {
+                    if (xhr.status === 401) {
+                        alert('Please login again');
+                        window.location.href = '/login';
+                    }
+                }
+            });
+        }
+
+        function testScrape() {
+            const subreddit = $('#subreddit').val() || 'all';
+            const limit = $('#limit').val();
+            const sort = $('#sort').val();
+
+            $.ajax({
+                url: '/test_scrape',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    subreddit: subreddit,
+                    limit: limit,
+                    sort: sort
+                }),
+                success: function(response) {
+                    displayPosts(response.posts);
+                    alert(`Test analysis completed! Found ${response.count} posts`);
+                },
+                error: function(xhr) {
+                    if (xhr.status === 401) {
+                        alert('Please login again');
+                        window.location.href = '/login';
+                    }
+                }
+            });
+        }
+
+        function analyzeCustomText() {
+            const text = prompt('Enter text to analyze sentiment:');
+            if (!text) return;
+
+            $.ajax({
+                url: '/analyze_text',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ text: text }),
+                success: function(response) {
+                    alert(`Sentiment Analysis:\n\nText: ${response.text}\nEmotion: ${response.emotion}\nScore: ${response.sentiment_score}\nPolarity: ${response.polarity}\nSubjectivity: ${response.subjectivity}`);
+                },
+                error: function(xhr) {
+                    if (xhr.status === 401) {
+                        alert('Please login again');
+                        window.location.href = '/login';
+                    }
+                }
+            });
+        }
+
+        function clearAllPosts() {
+            if (confirm('Are you sure you want to clear all posts?')) {
+                $.ajax({
+                    url: '/clear_posts',
+                    method: 'POST',
+                    success: function() {
+                        loadPosts();
+                        alert('All posts cleared!');
+                    },
+                    error: function(xhr) {
+                        if (xhr.status === 401) {
+                            alert('Please login again');
+                            window.location.href = '/login';
+                        }
+                    }
+                });
+            }
+        }
+
+        function loadPosts() {
+            $.get('/get_posts', function(response) {
+                displayPosts(response.posts);
+                updateSentimentStats(response.sentiment_stats);
+                updateStatus(response.scraping_active ? 
+                    `Live analysis active - r/${response.current_subreddit}` : 
+                    'Analysis stopped', response.scraping_active);
+                
+                if (response.scraping_active && !autoRefresh) {
+                    autoRefresh = setInterval(loadPosts, 2000);
+                }
+            }).fail(function(xhr) {
+                if (xhr.status === 401) {
+                    window.location.href = '/login';
+                }
+            });
+        }
+
+        function updateSentimentStats(stats) {
+            if (stats.total_posts === 0) {
+                $('#sentimentStats').hide();
+                return;
+            }
+
+            const positivePercent = ((stats.positive_count / stats.total_posts) * 100).toFixed(1);
+            const negativePercent = ((stats.negative_count / stats.total_posts) * 100).toFixed(1);
+            const neutralPercent = ((stats.neutral_count / stats.total_posts) * 100).toFixed(1);
+
+            $('#sentimentStats').html(`
+                <div class="stat-card">
+                    <div class="stat-label">Total Posts</div>
+                    <div class="stat-value">${stats.total_posts}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Positive</div>
+                    <div class="stat-value" style="color: var(--success);">${positivePercent}%</div>
+                    <div class="stat-subtext">${stats.positive_count} posts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Negative</div>
+                    <div class="stat-value" style="color: var(--danger);">${negativePercent}%</div>
+                    <div class="stat-subtext">${stats.negative_count} posts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Neutral</div>
+                    <div class="stat-value" style="color: var(--text-muted);">${neutralPercent}%</div>
+                    <div class="stat-subtext">${stats.neutral_count} posts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Avg Sentiment</div>
+                    <div class="stat-value">${stats.avg_sentiment_score}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Avg Polarity</div>
+                    <div class="stat-value">${stats.avg_polarity}</div>
+                </div>
+            `).show();
+        }
+
+        function displayPosts(posts) {
+            const postsList = $('#postsList');
+            
+            if (posts.length === 0) {
+                postsList.html(`
+                    <div class="empty-state">
+                        <i class="fas fa-reddit-alien"></i>
+                        <h3>No Posts Analyzed Yet</h3>
+                        <p>Start analysis to see sentiment results!</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+            posts.forEach(post => {
+                html += `
+                    <div class="post">
+                        <div class="post-header">
+                            <div class="post-title">${escapeHtml(post.title || 'No Title')}</div>
+                            <div class="sentiment-badge" style="background-color: ${post.sentiment_color}">
+                                ${post.emotion} (${post.sentiment_score})
+                            </div>
+                        </div>
+                        <div class="post-meta">
+                            <span><i class="fas fa-user"></i> ${escapeHtml(post.author || 'Unknown')}</span>
+                            <span><i class="fas fa-arrow-up"></i> ${post.score || 0}</span>
+                            <span><i class="fas fa-comment"></i> ${post.num_comments || 0}</span>
+                            <span><i class="fas fa-clock"></i> ${post.scraped_time || 'Just now'}</span>
+                            <span><i class="fas fa-hashtag"></i> r/${escapeHtml(post.subreddit || 'unknown')}</span>
+                        </div>
+                        ${post.selftext ? `<div style="color: var(--text); line-height: 1.5; margin: 12px 0;">${escapeHtml(post.selftext)}</div>` : ''}
+                        <div class="sentiment-details">
+                            <div class="sentiment-item">
+                                <div class="sentiment-label">Emotion</div>
+                                <div class="sentiment-value" style="color: ${post.sentiment_color}">${post.emotion}</div>
+                            </div>
+                            <div class="sentiment-item">
+                                <div class="sentiment-label">Confidence</div>
+                                <div class="sentiment-value">${post.sentiment_score}</div>
+                            </div>
+                            <div class="sentiment-item">
+                                <div class="sentiment-label">Polarity</div>
+                                <div class="sentiment-value">${post.polarity}</div>
+                            </div>
+                            <div class="sentiment-item">
+                                <div class="sentiment-label">Subjectivity</div>
+                                <div class="sentiment-value">${post.subjectivity}</div>
+                            </div>
+                        </div>
+                        <div class="post-link">
+                            <a href="${post.permalink}" target="_blank">
+                                <i class="fas fa-external-link-alt"></i> View on Reddit
+                            </a>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            postsList.html(html);
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Initialize
+        $(document).ready(function() {
+            loadPosts();
+        });
+    </script>
+</body>
+</html>

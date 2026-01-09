@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Instagram Posts</title>
+    <style>
+        body { font-family: Arial; text-align: center; }
+        .grid { display: flex; flex-wrap: wrap; justify-content: center; }
+        .card { margin: 15px; border: 1px solid #ddd; border-radius: 10px; width: 300px; padding: 10px; }
+        .card img { width: 100%; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Latest Posts</h1>
+
+    {% for username, posts in all_posts.items() %}
+        <h2>@{{ username }}</h2>
+        {% if posts %}
+            <div class="grid">
+                {% for post in posts %}
+                    <div class="card">
+                        <img src="{{ post.url }}" alt="Instagram Post">
+                        {% if post.caption %}
+                            <p>{{ post.caption }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: gray;">No posts found or profile may be private.</p>
+        {% endif %}
+        <hr>
+    {% endfor %}
+
+    <a href="/">← Back</a>
+</body>
+</html>

@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Emotion Analysis Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0f0f0f;
+            color: #ffffff;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #333;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            background: #1a1a1a;
+            border: 1px solid #333;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-live {
+            background: #00ff00;
+        }
+
+        .status-offline {
+            background: #ff4444;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #1a1a1a;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: #667eea;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .feed-container {
+            background: #1a1a1a;
+            border-radius: 12px;
+            border: 1px solid #333;
+            overflow: hidden;
+        }
+
+        .feed-header {
+            padding: 20px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .feed-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .emotion-filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .emotion-filter {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid #333;
+            background: #1a1a1a;
+            color: #ccc;
+        }
+
+        .emotion-filter.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .feed-content {
+            max-height: 600px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .feed-item {
+            background: #222;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+        }
+
+        .feed-item:hover {
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 15px;
+        }
+
+        .item-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            line-height: 1.4;
+            flex: 1;
+            color: #fff;
+        }
+
+        .emotion-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 100px;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        .item-meta {
+            display: flex;
+            gap: 15px;
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .source-badge {
+            background: #333;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .item-content {
+            color: #ccc;
+            line-height: 1.5;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+        }
+
+        .item-engagement {
+            display: flex;
+            gap: 15px;
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .engagement-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .emotion-chart {
+            background: #1a1a1a;
+            border-radius: 12px;
+            border: 1px solid #333;
+            padding: 25px;
+        }
+
+        .chart-header {
+            margin-bottom: 20px;
+        }
+
+        .emotion-bar {
+            margin-bottom: 15px;
+        }
+
+        .emotion-bar-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .emotion-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .emotion-count {
+            color: #888;
+        }
+
+        .emotion-progress {
+            background: #333;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .emotion-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .recent-emotions {
+            margin-top: 25px;
+        }
+
+        .recent-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-bottom: 1px solid #333;
+            font-size: 0.85rem;
+        }
+
+        .recent-item:last-child {
+            border-bottom: none;
+        }
+
+        .recent-emotion {
+            font-size: 1.2rem;
+        }
+
+        .recent-text {
+            flex: 1;
+            color: #ccc;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .recent-source {
+            font-size: 0.75rem;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .system-alert {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .system-alert.show {
+            display: block;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scrollbar styling */
+        .feed-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .feed-content::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .feed-content::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px;
+        }
+
+        .feed-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- System Alert -->
+        <div class="system-alert" id="systemAlert">
+            <strong>System Notice:</strong> <span id="alertMessage"></span>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>Real-Time Emotion Analysis</h1>
+            <div class="controls">
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Connecting...</span>
+                </div>
+                <button class="btn btn-primary" onclick="startScraping()" id="startBtn">
+                    ▶ Start Scraping
+                </button>
+                <button class="btn btn-secondary" onclick="stopScraping()" id="stopBtn">
+                    ⏹ Stop
+                </button>
+            </div>
+        </div>
+
+        <!-- Statistics Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalPosts">0</div>
+                <div class="stat-label">Total Posts Analyzed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="uniqueEmotions">0</div>
+                <div class="stat-label">Emotions Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="activeSources">0</div>
+                <div class="stat-label">Content Sources</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="latestUpdate">Just now</div>
+                <div class="stat-label">Last Update</div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Left Column - Content Feed -->
+            <div class="feed-container">
+                <div class="feed-header">
+                    <h2>📰 Live Content Feed</h2>
+                    <div class="emotion-filters" id="emotionFilters">
+                        <!-- Emotion filters will be populated by JavaScript -->
+                    </div>
+                </div>
+                <div class="feed-content" id="feedContent">
+                    <div class="empty-state">
+                        <div class="icon">📊</div>
+                        <h3>Waiting for content...</h3>
+                        <p>Start scraping to see real-time emotion analysis</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Emotion Analytics -->
+            <div class="emotion-chart">
+                <div class="chart-header">
+                    <h2>📈 Emotion Distribution</h2>
+                    <p>Real-time emotion analysis across all content</p>
+                </div>
+                <div id="emotionBars">
+                    <!-- Emotion bars will be populated by JavaScript -->
+                </div>
+                
+                <div class="recent-emotions">
+                    <h3>Recent Emotions</h3>
+                    <div id="recentEmotions">
+                        <!-- Recent emotions will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let socket = null;
+        let currentEmotionFilter = 'all';
+        let allEmotions = [];
+        let isConnected = false;
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            connectWebSocket();
+            initializeEmotionFilters();
+            loadInitialData();
+            
+            // Auto-start scraping
+            setTimeout(() => {
+                startScraping();
+            }, 2000);
+        });
+
+        // WebSocket connection
+        function connectWebSocket() {
+            try {
+                socket = io();
+                
+                socket.on('connect', function() {
+                    isConnected = true;
+                    updateStatus(true, 'Connected - Live');
+                    showAlert('Connected to real-time dashboard', 'success');
+                    console.log('Connected to server');
+                });
+                
+                socket.on('disconnect', function() {
+                    isConnected = false;
+                    updateStatus(false, 'Disconnected');
+                    showAlert('Disconnected from server', 'error');
+                    console.log('Disconnected from server');
+                });
+                
+                socket.on('connection_status', function(data) {
+                    console.log('Connection status:', data);
+                });
+                
+                socket.on('new_content', function(content) {
+                    addContentToFeed(content);
+                    updateStats();
+                });
+                
+                socket.on('stats_update', function(stats) {
+                    updateEmotionChart(stats);
+                    updateStatsDisplay(stats);
+                });
+                
+            } catch (error) {
+                console.error('WebSocket connection failed:', error);
+                showAlert('Failed to connect to server', 'error');
+            }
+        }
+
+        // Initialize emotion filters
+        function initializeEmotionFilters() {
+            const emotions = [
+                { name: 'all', icon: '🌐', color: '#667eea' },
+                { name: 'joy', icon: '😄', color: '#ffd93d' },
+                { name: 'anger', icon: '😠', color: '#ff6b6b' },
+                { name: 'sadness', icon: '😢', color: '#4ecdc4' },
+                { name: 'fear', icon: '😨', color: '#4ecdc4' },
+                { name: 'surprise', icon: '😲', color: '#f0e6ef' },
+                { name: 'love', icon: '❤️', color: '#ff6b9d' },
+                { name: 'optimism', icon: '😊', color: '#45b7d1' },
+                { name: 'pessimism', icon: '😔', color: '#96ceb4' },
+                { name: 'trust', icon: '🤝', color: '#6bcf7f' },
+                { name: 'anticipation', icon: '📅', color: '#ffd93d' },
+                { name: 'disgust', icon: '🤢', color: '#6bcf7f' }
+            ];
+            
+            allEmotions = emotions;
+            
+            const filtersContainer = document.getElementById('emotionFilters');
+            filtersContainer.innerHTML = '';
+            
+            emotions.forEach(emotion => {
+                const filter = document.createElement('div');
+                filter.className = `emotion-filter ${emotion.name === 'all' ? 'active' : ''}`;
+                filter.innerHTML = `${emotion.icon} ${emotion.name}`;
+                filter.style.borderColor = emotion.color;
+                
+                filter.addEventListener('click', () => {
+                    setEmotionFilter(emotion.name);
+                });
+                
+                filtersContainer.appendChild(filter);
+            });
+        }
+
+        // Set emotion filter
+        function setEmotionFilter(emotion) {
+            currentEmotionFilter = emotion;
+            
+            // Update active state
+            document.querySelectorAll('.emotion-filter').forEach(filter => {
+                filter.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.emotion-filter').forEach(filter => {
+                if (filter.textContent.includes(emotion)) {
+                    filter.classList.add('active');
+                }
+            });
+            
+            // Filter content
+            filterContentFeed();
+        }
+
+        // Filter content feed by emotion
+        function filterContentFeed() {
+            const feedItems = document.querySelectorAll('.feed-item');
+            
+            feedItems.forEach(item => {
+                const itemEmotion = item.dataset.emotion;
+                
+                if (currentEmotionFilter === 'all' || itemEmotion === currentEmotionFilter) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Add content to feed
+        function addContentToFeed(content) {
+            const feedContent = document.getElementById('feedContent');
+            
+            // Remove empty state if it exists
+            const emptyState = feedContent.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+            
+            const feedItem = document.createElement('div');
+            feedItem.className = 'feed-item fade-in';
+            feedItem.dataset.emotion = content.emotion;
+            
+            const engagementScore = content.score || 0;
+            const commentCount = content.comments || 0;
+            const confidence = content.confidence ? Math.round(content.confidence * 100) : 'N/A';
+            
+            feedItem.innerHTML = `
+                <div class="item-header">
+                    <div class="item-title">${content.title}</div>
+                    <div class="emotion-badge" style="background: ${content.emotion_color};">
+                        ${content.emotion_icon} ${content.emotion}
+                    </div>
+                </div>
+                <div class="item-meta">
+                    <span class="source-badge">${content.source}</span>
+                    <span>by ${content.author || 'Unknown'}</span>
+                    <span>${formatTime(content.created)}</span>
+                </div>
+                <div class="item-content">
+                    ${content.content || 'No content available...'}
+                </div>
+                <div class="item-engagement">
+                    <div class="engagement-item">⬆️ ${engagementScore}</div>
+                    <div class="engagement-item">💬 ${commentCount}</div>
+                    <div class="engagement-item">🎯 ${confidence}%</div>
+                </div>
+            `;
+            
+            // Add to top of feed
+            feedContent.insertBefore(feedItem, feedContent.firstChild);
+            
+            // Limit feed to 50 items
+            const items = feedContent.querySelectorAll('.feed-item');
+            if (items.length > 50) {
+                items[items.length - 1].remove();
+            }
+            
+            // Apply current filter
+            if (currentEmotionFilter !== 'all' && content.emotion !== currentEmotionFilter) {
+                feedItem.style.display = 'none';
+            }
+        }
+
+        // Update emotion chart
+        function updateEmotionChart(stats) {
+            const emotionBars = document.getElementById('emotionBars');
+            const total = stats.total_messages || 1;
+            
+            emotionBars.innerHTML = '';
+            
+            // Sort emotions by count
+            const sortedEmotions = Object.entries(stats.emotion_distribution || {})
+                .sort(([,a], [,b]) => b - a);
+            
+            sortedEmotions.forEach(([emotion, count]) => {
+                const percentage = (count / total) * 100;
+                const emotionData = allEmotions.find(e => e.name === emotion) || {
+                    icon: '❓',
+                    color: '#666'
+                };
+                
+                const bar = document.createElement('div');
+                bar.className = 'emotion-bar';
+                bar.innerHTML = `
+                    <div class="emotion-bar-header">
+                        <div class="emotion-name">
+                            ${emotionData.icon} ${emotion}
+                        </div>
+                        <div class="emotion-count">${count}</div>
+                    </div>
+                    <div class="emotion-progress">
+                        <div class="emotion-fill" style="width: ${percentage}%; background: ${emotionData.color};"></div>
+                    </div>
+                `;
+                
+                emotionBars.appendChild(bar);
+            });
+            
+            // Update recent emotions
+            updateRecentEmotions(stats.recent_emotions || []);
+        }
+
+        // Update recent emotions
+        function updateRecentEmotions(recentEmotions) {
+            const container = document.getElementById('recentEmotions');
+            container.innerHTML = '';
+            
+            const recent = recentEmotions.slice(-8).reverse(); // Last 8, newest first
+            
+            if (recent.length === 0) {
+                container.innerHTML = '<div style="color: #666; text-align: center; padding: 20px;">No recent emotions</div>';
+                return;
+            }
+            
+            recent.forEach(item => {
+                const emotionData = allEmotions.find(e => e.name === item.emotion) || {
+                    icon: '❓',
+                    color: '#666'
+                };
+                
+                const recentItem = document.createElement('div');
+                recentItem.className = 'recent-item';
+                recentItem.innerHTML = `
+                    <div class="recent-emotion">${emotionData.icon}</div>
+                    <div class="recent-text">${item.title || 'No title'}</div>
+                    <div class="recent-source">${item.source}</div>
+                `;
+                
+                container.appendChild(recentItem);
+            });
+        }
+
+        // Update status indicator
+        function updateStatus(isConnected, message) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            if (isConnected) {
+                statusDot.className = 'status-dot status-live';
+                statusText.textContent = message;
+            } else {
+                statusDot.className = 'status-dot status-offline';
+                statusText.textContent = message;
+            }
+        }
+
+        // Update statistics display
+        function updateStatsDisplay(stats) {
+            document.getElementById('totalPosts').textContent = stats.total_messages || 0;
+            document.getElementById('uniqueEmotions').textContent = Object.keys(stats.emotion_distribution || {}).length;
+            document.getElementById('activeSources').textContent = Object.keys(stats.source_distribution || {}).length;
+            document.getElementById('latestUpdate').textContent = 'Just now';
+        }
+
+        // Control functions
+        async function startScraping() {
+            try {
+                const response = await fetch('/api/start_realtime');
+                const data = await response.json();
+                
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                
+                updateStatus(true, 'Live - Scraping Active');
+                showAlert('Scraping started successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Failed to start scraping:', error);
+                showAlert('Failed to start scraping', 'error');
+            }
+        }
+
+        async function stopScraping() {
+            try {
+                const response = await fetch('/api/stop_realtime');
+                const data = await response.json();
+                
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                
+                updateStatus(true, 'Connected - Idle');
+                showAlert('Scraping stopped', 'info');
+                
+            } catch (error) {
+                console.error('Failed to stop scraping:', error);
+                showAlert('Failed to stop scraping', 'error');
+            }
+        }
+
+        // Utility functions
+        function formatTime(timestamp) {
+            if (!timestamp) return 'Unknown';
+            
+            const date = new Date(timestamp * 1000);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return 'Just now';
+            if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+            return `${Math.floor(diff / 86400000)}d ago`;
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById('systemAlert');
+            const alertMessage = document.getElementById('alertMessage');
+            
+            alertMessage.textContent = message;
+            alert.className = `system-alert ${type === 'error' ? 'show' : ''}`;
+            
+            if (type === 'success') {
+                alert.style.background = '#6bcf7f';
+            } else if (type === 'error') {
+                alert.style.background = '#ff6b6b';
+            } else {
+                alert.style.background = '#667eea';
+            }
+            
+            alert.classList.add('show');
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                alert.classList.remove('show');
+            }, 5000);
+        }
+
+        function loadInitialData() {
+            // Load initial stats
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(stats => {
+                    updateStatsDisplay(stats);
+                    updateEmotionChart(stats);
+                })
+                .catch(error => {
+                    console.error('Failed to load initial stats:', error);
+                });
+            
+            // Load initial content
+            fetch('/api/content?limit=15')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.content && data.content.length > 0) {
+                        data.content.forEach(content => addContentToFeed(content));
+                    }
+                })
+                .catch(error => {
+                    console.error('Failed to load initial content:', error);
+                });
+        }
+
+        // Update stats periodically
+        setInterval(() => {
+            if (isConnected) {
+                fetch('/api/stats')
+                    .then(response => response.json())
+                    .then(stats => {
+                        updateStatsDisplay(stats);
+                    })
+                    .catch(error => {
+                        console.error('Failed to update stats:', error);
+                    });
+            }
+        }, 30000); // Every 30 seconds
+    </script>
+</body>
+</html>

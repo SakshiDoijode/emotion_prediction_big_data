@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit Sentiment Analyzer - AI-Powered Insights</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #8B5FBF;
+            --secondary: #2A9D8F;
+            --accent: #E9C46A;
+            --dark: #121212;
+            --darker: #0A0A0A;
+            --light: #F4F4F4;
+            --gray: #2D2D2D;
+            --text: #E0E0E0;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background-color: var(--dark);
+            overflow-x: hidden;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 600;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--darker) 0%, var(--primary) 100%);
+            position: relative;
+        }
+        
+        .gradient-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB2aWV3Qm94PSIwIDAgMTIwMCA4MDAiIHByZXNlcnZlQXNwZWN0UmF0aW89Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48cGF0aCBkPSJNMTIwMCAwSDB2ODAwaDEyMDBWMHoiIGZpbGw9IiMxMjEyMTIiLz48cGF0aCBkPSJNMTIwMCAwSDB2ODAwaDEyMDBWMHoiIGZpbGw9InVybCgjYSkiLz48L2c+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjOEI1RkJGIiBzdG9wLW9wYWNpdHk9Ii4zIi8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMTIxMjEyIiBzdG9wLW9wYWNpdHk9Ii4zIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+');
+            opacity: 0.7;
+        }
+        
+        .section-padding {
+            padding: 80px 0;
+        }
+        
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .feature-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+            height: 100%;
+            background: var(--gray);
+            color: var(--text);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(139, 95, 191, 0.2);
+        }
+        
+        .team-member {
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .team-member:hover {
+            transform: translateY(-5px);
+        }
+        
+        .team-img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid var(--primary);
+            margin: 0 auto 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .team-member:hover .team-img {
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+        
+        .how-it-works-step {
+            position: relative;
+            padding: 30px;
+            border-radius: 12px;
+            background: var(--gray);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            height: 100%;
+            color: var(--text);
+        }
+        
+        .how-it-works-step:hover {
+            box-shadow: 0 10px 25px rgba(139, 95, 191, 0.3);
+            transform: translateY(-5px);
+        }
+        
+        .step-number {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 50px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            box-shadow: 0 5px 15px rgba(139, 95, 191, 0.5);
+        }
+        
+        .navbar {
+            transition: all 0.3s ease;
+            padding: 15px 0;
+            background: rgba(18, 18, 18, 0.9) !important;
+            backdrop-filter: blur(10px);
+        }
+        
+        .navbar.scrolled {
+            background: rgba(10, 10, 10, 0.95) !important;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            padding: 10px 0;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: #7a4da9;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(139, 95, 191, 0.4);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid var(--secondary);
+            color: var(--secondary);
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: var(--secondary);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(42, 157, 143, 0.4);
+        }
+        
+        .section-title {
+            position: relative;
+            margin-bottom: 50px;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+        
+        .text-gradient {
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .text-accent {
+            color: var(--accent);
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0% { transform: translate(0, 0px); }
+            50% { transform: translate(0, 15px); }
+            100% { transform: translate(0, -0px); }
+        }
+        
+        .stats-counter {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        .footer {
+            background: var(--darker);
+            color: var(--text);
+            padding: 60px 0 30px;
+        }
+        
+        .social-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            transition: all 0.3s ease;
+            margin-right: 10px;
+        }
+        
+        .social-icon:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-3px);
+        }
+        
+        .auth-box {
+            background: var(--gray);
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            transition: all 0.3s ease;
+            color: var(--text);
+        }
+        
+        .auth-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px rgba(139, 95, 191, 0.3);
+        }
+        
+        .flash-messages {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            z-index: 1050;
+            max-width: 400px;
+        }
+        
+        .flash-message {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .flash-success {
+            background: var(--secondary);
+        }
+        
+        .flash-error {
+            background: #E76F51;
+        }
+        
+        .bg-dark-custom {
+            background-color: var(--dark);
+        }
+        
+        .bg-gray-custom {
+            background-color: var(--gray);
+        }
+        
+        .border-accent {
+            border-color: var(--accent) !important;
+        }
+        
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            background: rgba(139, 95, 191, 0.1);
+            color: var(--primary);
+        }
+        
+        .nav-link {
+            color: var(--text) !important;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--accent) !important;
+        }
+        
+        .navbar-brand {
+            color: var(--accent) !important;
+            font-weight: 700;
+            font-size: 1.8rem;
+        }
+        
+        .form-control {
+            background-color: var(--gray);
+            border: 1px solid #444;
+            color: var(--text);
+        }
+        
+        .form-control:focus {
+            background-color: var(--gray);
+            border-color: var(--primary);
+            color: var(--text);
+            box-shadow: 0 0 0 0.25rem rgba(139, 95, 191, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fab fa-reddit me-2"></i>RedditSentiment
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#home">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#features">Features</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#how-it-works">How It Works</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#team">Team</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+                    </li>
+                    <li class="nav-item ms-2">
+                        <a class="btn btn-primary" href="{{ url_for('register') }}">Get Started</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-section gradient-bg text-white">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6 hero-content">
+                    <h1 class="display-4 fw-bold mb-4">Unlock the Power of <span class="text-gradient">AI-Driven</span> Reddit Analysis</h1>
+                    <p class="lead mb-4">Discover trends, monitor discussions, and gain valuable insights from Reddit with our advanced sentiment analysis platform powered by machine learning.</p>
+                    <div class="d-flex flex-wrap gap-3 mb-5">
+                        <a href="{{ url_for('register') }}" class="btn btn-primary">
+                            <i class="fas fa-rocket me-2"></i> Get Started Free
+                        </a>
+                        <a href="#how-it-works" class="btn btn-secondary">
+                            <i class="fas fa-play-circle me-2"></i> How It Works
+                        </a>
+                    </div>
+                    <div class="row mt-5">
+                        <div class="col-md-4 text-center">
+                            <h3 class="fw-bold stats-counter" data-target="10000">0</h3>
+                            <p class="small">Posts Analyzed</p>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <h3 class="fw-bold stats-counter" data-target="95">0</h3>
+                            <p class="small">Accuracy Rate</p>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <h3 class="fw-bold">24/7</h3>
+                            <p class="small">Real-time Monitoring</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 text-center">
+                    <div class="floating">
+                        <img src="https://imageio.forbes.com/specials-images/imageserve/6623eeb8d53e67c799642d05/0x0.jpg?format=jpg&crop=1398,655,x0,y30,safe&height=900&width=1600&fit=bounds" alt="Analytics Dashboard" class="img-fluid rounded-3 shadow-lg">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="section-padding bg-dark-custom">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center mb-5">
+                    <h2 class="section-title text-white">Powerful Features</h2>
+                    <p class="lead">Everything you need to analyze Reddit sentiment at scale</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-4">
+                    <div class="feature-card card shadow-sm">
+                        <div class="card-body p-4 text-center">
+                            <div class="feature-icon mb-3">
+                                <i class="fas fa-brain fa-2x"></i>
+                            </div>
+                            <h4 class="card-title text-accent">AI-Powered Analysis</h4>
+                            <p class="card-text">Our advanced model (fast_ga_model_0.2088.pkl) provides accurate sentiment classification for any Reddit content.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="feature-card card shadow-sm">
+                        <div class="card-body p-4 text-center">
+                            <div class="feature-icon mb-3">
+                                <i class="fas fa-bolt fa-2x"></i>
+                            </div>
+                            <h4 class="card-title text-accent">Real-time Monitoring</h4>
+                            <p class="card-text">Track sentiment trends as they happen with our live Reddit data streaming and analysis.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="feature-card card shadow-sm">
+                        <div class="card-body p-4 text-center">
+                            <div class="feature-icon mb-3">
+                                <i class="fas fa-chart-bar fa-2x"></i>
+                            </div>
+                            <h4 class="card-title text-accent">Detailed Analytics</h4>
+                            <p class="card-text">Comprehensive dashboards with sentiment distribution, trends, and actionable insights.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="feature-card card shadow-sm">
+                        <div class="card-body p-4 text-center">
+                            <div class="feature-icon mb-3">
+                                <i class="fas fa-shield-alt fa-2x"></i>
+                            </div>
+                            <h4 class="card-title text-accent">Secure & Private</h4>
+                            <p class="card-text">Enterprise-grade security with encrypted data and secure user authentication.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="feature-card card shadow-sm">
+                        <div class="card-body p-4 text-center">
+                            <div class="feature-icon mb-3">
+                                <i class="fas fa-rocket fa-2x"></i>
+                            </div>
+                            <h4 class="card-title text-accent">Fast & Reliable</h4>
+                            <p class="card-text">High-performance scraping with 99.9% uptime and rapid response times.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="feature-card card shadow-sm">
+                        <div class="card-body p-4 text-center">
+                            <div class="feature-icon mb-3">
+                                <i class="fas fa-sliders-h fa-2x"></i>
+                            </div>
+                            <h4 class="card-title text-accent">Customizable</h4>
+                            <p class="card-text">Tailor analysis parameters, subreddits, and reporting to your specific needs.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="section-padding bg-gray-custom">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center mb-5">
+                    <h2 class="section-title text-white">How It Works</h2>
+                    <p class="lead">Simple steps to powerful insights</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="how-it-works-step">
+                        <div class="step-number">1</div>
+                        <div class="text-center pt-4">
+                            <i class="fas fa-user-plus fa-2x text-accent mb-3"></i>
+                            <h4 class="text-accent">Create Account</h4>
+                            <p>Sign up for free and set up your personalized dashboard in minutes.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="how-it-works-step">
+                        <div class="step-number">2</div>
+                        <div class="text-center pt-4">
+                            <i class="fas fa-cog fa-2x text-accent mb-3"></i>
+                            <h4 class="text-accent">Configure Settings</h4>
+                            <p>Choose subreddits, keywords, and analysis parameters for your monitoring.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="how-it-works-step">
+                        <div class="step-number">3</div>
+                        <div class="text-center pt-4">
+                            <i class="fas fa-chart-line fa-2x text-accent mb-3"></i>
+                            <h4 class="text-accent">Analyze Data</h4>
+                            <p>Our AI processes Reddit posts in real-time and provides sentiment insights.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="how-it-works-step">
+                        <div class="step-number">4</div>
+                        <div class="text-center pt-4">
+                            <i class="fas fa-download fa-2x text-accent mb-3"></i>
+                            <h4 class="text-accent">Get Insights</h4>
+                            <p>Export reports, view trends, and make data-driven decisions.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Team Section -->
+    <section id="team" class="section-padding bg-dark-custom">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center mb-5">
+                    <h2 class="section-title text-white">Meet Our Team</h2>
+                    <p class="lead">The experts behind Reddit Sentiment Analyzer</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="team-member">
+                        <img src="https://png.pngtree.com/png-clipart/20240608/original/pngtree-a-handsome-happy-corporate-business-professional-one-man-in-an-empty-png-image_15272582.png" alt="Alex Johnson" class="team-img">
+                        <h4 class="text-accent">Sanket</h4>
+                       
+                        <p>Team Leader</p>
+                       
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="team-member">
+                        <img src="https://www.pngplay.com/wp-content/uploads/2/Business-Man-PNG-Photos.png" alt="Sarah Chen" class="team-img">
+                        <h4 class="text-accent">Shivaram</h4>
+                       
+                        <p>Team Member</p>
+                        
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="team-member">
+                        <img src="https://img.freepik.com/premium-photo/portrait-employee-with-folded-arms_13339-171322.jpg?semt=ais_hybrid&w=740&q=80" alt="Marcus Rodriguez" class="team-img">
+                        <h4 class="text-accent">Sahana</h4>
+                        
+                        <p>Team Member</p>
+                        
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="team-member">
+                        <img src="https://img.freepik.com/free-photo/smiling-blonde-business-woman-posing-with-crossed-arms_171337-6291.jpg?semt=ais_hybrid&w=740&q=80" alt="Priya Patel" class="team-img">
+                        <h4 class="text-accent">Sakshi</h4>
+                       
+                        <p>Team Member.</p>
+                        
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="gradient-bg text-white py-5">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h3 class="mb-3">Ready to unlock powerful Reddit insights?</h3>
+                    <p class="mb-0">Join thousands of users who are already making data-driven decisions with our platform.</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-4">
+                        <i class="fas fa-rocket me-2"></i> Start Free Trial
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <h4 class="mb-4 text-accent">
+                        <i class="fab fa-reddit me-2"></i>RedditSentiment
+                    </h4>
+                    <p>Advanced AI-powered sentiment analysis for Reddit. Unlock insights, track trends, and make data-driven decisions.</p>
+                    <div class="social-links mt-4">
+                        <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-github"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-product-hunt"></i></a>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="mb-4 text-accent">Product</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><a href="#features" class="text-light text-decoration-none">Features</a></li>
+                        <li class="mb-2"><a href="#how-it-works" class="text-light text-decoration-none">How It Works</a></li>
+                        <li class="mb-2"><a href="#" class="text-light text-decoration-none">Pricing</a></li>
+                        <li class="mb-2"><a href="#" class="text-light text-decoration-none">API</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="mb-4 text-accent">Company</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><a href="#team" class="text-light text-decoration-none">About Us</a></li>
+                        <li class="mb-2"><a href="#" class="text-light text-decoration-none">Careers</a></li>
+                        <li class="mb-2"><a href="#" class="text-light text-decoration-none">Blog</a></li>
+                        <li class="mb-2"><a href="#" class="text-light text-decoration-none">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4">
+                    <h5 class="mb-4 text-accent">Stay Updated</h5>
+                    <p>Subscribe to our newsletter for the latest updates and features.</p>
+                    <div class="input-group mb-3">
+                        <input type="email" class="form-control" placeholder="Your email address">
+                        <button class="btn btn-primary" type="button">Subscribe</button>
+                    </div>
+                </div>
+            </div>
+            <hr class="my-5 border-accent">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0">&copy; 2023 RedditSentiment. All rights reserved.</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <a href="#" class="text-light text-decoration-none me-3">Privacy Policy</a>
+                    <a href="#" class="text-light text-decoration-none me-3">Terms of Service</a>
+                    <a href="#" class="text-light text-decoration-none">Cookie Policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Navbar scroll effect
+        window.addEventListener('scroll', function() {
+            const navbar = document.querySelector('.navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // Simple counter animation for stats
+        const counters = document.querySelectorAll('.stats-counter');
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const counter = entry.target;
+                    const target = +counter.getAttribute('data-target');
+                    const speed = 200;
+                    
+                    const updateCount = () => {
+                        const count = +counter.innerText;
+                        const inc = target / speed;
+                        
+                        if (count < target) {
+                            counter.innerText = Math.ceil(count + inc);
+                            setTimeout(updateCount, 1);
+                        } else {
+                            counter.innerText = target;
+                        }
+                    };
+                    
+                    updateCount();
+                    observer.unobserve(counter);
+                }
+            });
+        }, { threshold: 0.5 });
+        
+        counters.forEach(counter => {
+            observer.observe(counter);
+        });
+    </script>
+</body>
+</html>

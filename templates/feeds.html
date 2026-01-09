@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Twitter Feeds</title>
+</head>
+<body style="font-family: Arial; text-align: center;">
+    <h1>Twitter Feeds (No API Key)</h1>
+    <p>Displaying public timelines for users:</p>
+    <ul style="list-style: none;">
+        {% for user in usernames %}
+            <li>@{{ user }}</li>
+        {% endfor %}
+    </ul>
+    <hr>
+
+    {% for user in usernames %}
+        <div style="margin-bottom: 50px;">
+            <h2>@{{ user }}</h2>
+            <a class="twitter-timeline" href="https://twitter.com/{{ user }}?ref_src=twsrc%5Etfw">
+                Tweets by @{{ user }}
+            </a>
+            <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+        </div>
+    {% endfor %}
+
+    <a href="/">← Back</a>
+</body>
+</html>
